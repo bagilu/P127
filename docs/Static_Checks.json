@@ -1,0 +1,11 @@
+{
+  "no_config": true,
+  "analytics_once": true,
+  "svg_xml": true,
+  "assets/app.js": true,
+  "assets/bilingual.js": true,
+  "assets/demo.js": true,
+  "link": true,
+  "no_direct_table": true,
+  "no_secret": true
+}

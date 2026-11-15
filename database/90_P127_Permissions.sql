@@ -1,15 +1,15 @@
 BEGIN;
-ALTER TABLE public."TblP127Editor" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public."TblP127Place" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public."TblP127Route" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public."TblP127Journey" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public."TblP127Post" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public."TblP127PostTranslation" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public."TblP127PostPlace" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public."TblP127PostRoute" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public."TblP127Media" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public."TblP127MediaTranslation" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public."TblP127Reaction" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE p127_data."TblP127Editor" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE p127_data."TblP127Place" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE p127_data."TblP127Route" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE p127_data."TblP127Journey" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE p127_data."TblP127Post" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE p127_data."TblP127PostTranslation" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE p127_data."TblP127PostPlace" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE p127_data."TblP127PostRoute" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE p127_data."TblP127Media" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE p127_data."TblP127MediaTranslation" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE p127_data."TblP127Reaction" ENABLE ROW LEVEL SECURITY;
 
 -- Application tables are RPC-only: no anon/authenticated table policies or privileges.
 -- Shared Storage exception: only P127 policies and bucket row are created; existing grants/policies are untouched.
@@ -41,17 +41,17 @@ DROP POLICY IF EXISTS "P127 guard update" ON storage.objects;
 CREATE POLICY "P127 guard update" ON storage.objects AS RESTRICTIVE FOR UPDATE TO anon,authenticated
 USING(bucket_id <> 'p127-media' OR (false));
 
-REVOKE ALL ON TABLE public."TblP127Editor" FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public."TblP127Place" FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public."TblP127Route" FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public."TblP127Journey" FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public."TblP127Post" FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public."TblP127PostTranslation" FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public."TblP127PostPlace" FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public."TblP127PostRoute" FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public."TblP127Media" FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public."TblP127MediaTranslation" FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public."TblP127Reaction" FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE p127_data."TblP127Editor" FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE p127_data."TblP127Place" FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE p127_data."TblP127Route" FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE p127_data."TblP127Journey" FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE p127_data."TblP127Post" FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE p127_data."TblP127PostTranslation" FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE p127_data."TblP127PostPlace" FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE p127_data."TblP127PostRoute" FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE p127_data."TblP127Media" FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE p127_data."TblP127MediaTranslation" FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE p127_data."TblP127Reaction" FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public."P127IsEditor"() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public."P127IsEditor"() TO anon, authenticated;
 REVOKE ALL ON FUNCTION public."P127MediaReadable"(text) FROM PUBLIC, anon, authenticated;

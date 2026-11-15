@@ -6,6 +6,6 @@ DECLARE editor_id uuid := '00000000-0000-0000-0000-000000000000';
 BEGIN
  IF editor_id='00000000-0000-0000-0000-000000000000' THEN RAISE EXCEPTION '請先填入您既有 Auth 帳號的 UUID'; END IF;
  IF NOT EXISTS(SELECT 1 FROM auth.users WHERE id=editor_id) THEN RAISE EXCEPTION 'Auth user not found'; END IF;
- INSERT INTO public."TblP127Editor"("UserID") VALUES(editor_id) ON CONFLICT("UserID") DO UPDATE SET "IsActive"=true;
+ INSERT INTO p127_data."TblP127Editor"("UserID") VALUES(editor_id) ON CONFLICT("UserID") DO UPDATE SET "IsActive"=true;
 END $$;
 COMMIT;

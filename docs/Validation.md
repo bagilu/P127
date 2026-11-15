@@ -1,3 +1,5 @@
+> 歷史 V0.3 基準文件。V0.4 請以根目錄 README.md、QA_V04.md 與 Security_Review_V04.md 為準。
+
 # V0.3 驗證紀錄 · 2026-09-25
 
 在 Chromium 與 PGlite 的隔離測試環境通過：

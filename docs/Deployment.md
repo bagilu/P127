@@ -1,3 +1,5 @@
+> 歷史 V0.3 基準文件。V0.4 請以根目錄 README.md、QA_V04.md 與 Security_Review_V04.md 為準。
+
 # P127 V0.3 · SDS v3.1 帳號中心銜接
 
 ## 既有站點更新

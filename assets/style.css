@@ -74,3 +74,14 @@
 .review-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9}
 .review-entry textarea{min-height:5rem}
 @media(max-width:600px){.reader-entry{align-items:flex-start;flex-direction:column;gap:.25rem}.reader-form{padding:.8rem}}
+
+/* V0.5 reader photo gallery */
+.reader-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1rem 0}
+.reader-photo,.reader-photo-grid figure{min-width:0;margin:0;padding:.75rem;border:1px solid var(--line);background:var(--white);border-radius:5px}
+.reader-photo-grid img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#eef0e8;margin-bottom:.5rem}
+.reader-photo input{width:100%;min-width:0}
+.reader-photo .toolbar{gap:.3rem;margin:.5rem 0 0;flex-wrap:wrap}
+.reader-photo .toolbar button{font-size:.8rem;padding:.35rem .45rem}
+.reader-photo-grid figcaption{overflow-wrap:anywhere;font-size:.85rem;color:var(--muted)}
+@media(max-width:780px){.reader-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.reader-photo-grid{grid-template-columns:1fr}}

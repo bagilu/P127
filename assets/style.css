@@ -85,3 +85,6 @@
 .reader-photo-grid figcaption{overflow-wrap:anywhere;font-size:.85rem;color:var(--muted)}
 @media(max-width:780px){.reader-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.reader-photo-grid{grid-template-columns:1fr}}
+
+/* V0.5 single-language public reading */
+#language-select{width:auto;max-width:10rem;font-size:.85rem}.header-actions{gap:.5rem}.article .body>[lang]{margin-bottom:1.4rem}.article .body .bi-en,.article .body .bi-ja{color:var(--ink);font-size:inherit;line-height:inherit}.article .body h2.bi-en,.article .body h2.bi-ja{font-size:1.8rem}.article .body blockquote.bi-en,.article .body blockquote.bi-ja{font-size:1.45rem}.article .body img{max-width:100%}

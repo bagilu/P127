@@ -4,9 +4,9 @@ BEGIN;
 CREATE TABLE p127_data."TblP127Submission" (
  "SubmissionID" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  "OwnerID" uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
- "PostID" uuid UNIQUE REFERENCES p127_data."TblP127Post"("PostID") ON DELETE SET NULL,
+ "PostID" uuid UNIQUE REFERENCES p127_data."TblP127Post"("PostID") ON DELETE RESTRICT,
  "Language" text NOT NULL CHECK ("Language" IN ('zh','en','ja')),
- "Title" text NOT NULL CHECK (length(btrim("Title")) BETWEEN 1 AND 240),
+ "Title" text NOT NULL CHECK (length("Title") <= 240 AND length(btrim("Title")) >= 1),
  "Body" text NOT NULL CHECK (length("Body") <= 12000),
  "PlaceIDs" uuid[] NOT NULL DEFAULT '{}',
  "RecordDate" date,
@@ -80,17 +80,18 @@ BEGIN
 END $$;
 CREATE FUNCTION public."P127ReviewQueue"() RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 BEGIN
- IF auth.uid() IS NULL OR NOT public."P127IsEditor"() THEN RAISE EXCEPTION 'P127: editor required'; END IF;
+ IF auth.uid() IS NULL OR coalesce(auth.jwt()->>'is_anonymous','false')='true' OR NOT public."P127IsEditor"() THEN RAISE EXCEPTION 'P127: editor required'; END IF;
  RETURN coalesce((SELECT jsonb_agg(to_jsonb(s)-'OwnerID' ORDER BY s."UpdatedAt") FROM p127_data."TblP127Submission" s WHERE s."State"='submitted'),'[]'::jsonb);
 END $$;
 CREATE FUNCTION public."P127ReviewSubmission"(p_id uuid,p_revision integer,p_decision text,p_note text DEFAULT '') RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE s p127_data."TblP127Submission"%ROWTYPE; pid uuid;
 BEGIN
- IF auth.uid() IS NULL OR NOT public."P127IsEditor"() THEN RAISE EXCEPTION 'P127: editor required'; END IF;
+ IF auth.uid() IS NULL OR coalesce(auth.jwt()->>'is_anonymous','false')='true' OR NOT public."P127IsEditor"() THEN RAISE EXCEPTION 'P127: editor required'; END IF;
  IF p_decision IS NULL OR p_decision NOT IN ('approved','returned') THEN RAISE EXCEPTION 'P127: invalid decision'; END IF;
  SELECT * INTO s FROM p127_data."TblP127Submission" WHERE "SubmissionID"=p_id AND "State"='submitted' AND "Revision"=p_revision FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'P127: unavailable or stale revision'; END IF;
  IF p_decision='approved' THEN
+ IF EXISTS(SELECT 1 FROM unnest(s."PlaceIDs") x WHERE NOT EXISTS(SELECT 1 FROM p127_data."TblP127Place" p WHERE p."PlaceID"=x)) THEN RAISE EXCEPTION 'P127: place no longer exists'; END IF;
  pid:=s."PostID";
  IF pid IS NULL THEN
  INSERT INTO p127_data."TblP127Post"("Slug","Category","Status","RecordDate","SortOrder")
@@ -103,6 +104,8 @@ BEGIN
  INSERT INTO p127_data."TblP127PostTranslation"("PostID","Language","Title","Summary","IsPublished","Blocks")
  VALUES(pid,s."Language",s."Title",left(s."Body",240),true,jsonb_build_array(jsonb_build_object('type','paragraph','text',s."Body",'pairKey','reader-body')))
  ON CONFLICT ("PostID","Language") DO UPDATE SET "Title"=excluded."Title","Summary"=excluded."Summary","IsPublished"=true,"Blocks"=excluded."Blocks";
+ -- Other language versions need review after the source is replaced.
+ UPDATE p127_data."TblP127PostTranslation" SET "IsPublished"=false WHERE "PostID"=pid AND "Language"<>s."Language";
  DELETE FROM p127_data."TblP127PostPlace" WHERE "PostID"=pid;
  INSERT INTO p127_data."TblP127PostPlace"("PostID","PlaceID") SELECT pid,x FROM unnest(s."PlaceIDs") x;
  UPDATE p127_data."TblP127Submission" SET "PostID"=pid WHERE "SubmissionID"=p_id;
@@ -120,4 +123,12 @@ REVOKE ALL ON FUNCTION public."P127ReviewQueue"() FROM PUBLIC,anon,authenticated
 GRANT EXECUTE ON FUNCTION public."P127ReviewQueue"() TO authenticated;
 REVOKE ALL ON FUNCTION public."P127ReviewSubmission"(uuid,integer,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public."P127ReviewSubmission"(uuid,integer,text,text) TO authenticated;
+CREATE FUNCTION public."P127MyReviewHistory"(p_id uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $
+BEGIN
+ IF auth.uid() IS NULL OR coalesce(auth.jwt()->>'is_anonymous','false')='true' THEN RAISE EXCEPTION 'P127: sign-in required'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM p127_data."TblP127Submission" s WHERE s."SubmissionID"=p_id AND s."OwnerID"=auth.uid()) THEN RAISE EXCEPTION 'P127: unavailable'; END IF;
+ RETURN coalesce((SELECT jsonb_agg(jsonb_build_object('Revision',r."Revision",'Decision',r."Decision",'Note',r."Note",'CreatedAt',r."CreatedAt") ORDER BY r."CreatedAt",r."ReviewID") FROM p127_data."TblP127Review" r WHERE r."SubmissionID"=p_id),'[]'::jsonb);
+END $;
+REVOKE ALL ON FUNCTION public."P127MyReviewHistory"(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public."P127MyReviewHistory"(uuid) TO authenticated;
 COMMIT;

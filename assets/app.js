@@ -99,7 +99,7 @@ async function readerDesk(){
 }
 async function readerForm(row){
  const locked=row.State==='submitted', host=$('#reader-editor');
- host.innerHTML='<form id="reader-form" class="editor reader-form"><h2>'+esc(row.SubmissionID?'編輯手記':'新增手記')+'</h2><p class="muted">'+esc(submissionStates[row.State]||'')+(row.PostID?' · 已公開的舊版本在重新審核期間仍保留':'')+'</p><fieldset '+(locked?'disabled':'')+'>'+field('Title','手記標題',row.Title,'text','required maxlength="240"')+select('Language','文章語言',[['zh','繁體中文'],['en','English'],['ja','日本語']],row.Language)+field('RecordDate','旅行日期（選填）',row.RecordDate,'date')+'<p>相關名山（可複選，也可不選）</p><div class="reader-places">'+data.places.map(p=>'<label class="checkline"><input type="checkbox" name="places" value="'+esc(p.PlaceID)+'" '+(row.PlaceIDs.includes(p.PlaceID)?'checked':'')+'>'+esc(p.TitleZh)+'</label>').join('')+'</div><label class="field"><span>手記內容</span><textarea name="Body" maxlength="12000" rows="12">'+esc(row.Body)+'</textarea></label></fieldset><div class="toolbar">'+(locked?'等待管理者審核':'<button type="submit" value="draft" class="primary">儲存草稿</button><button type="submit" value="submit">送出投稿</button>')+'</div><div id="review-history"></div></form>';
+ host.innerHTML='<form id="reader-form" class="editor reader-form"><h2>'+esc(row.SubmissionID?'編輯手記':'新增手記')+'</h2><p class="muted">'+esc(submissionStates[row.State]||'')+(row.PostID?' · 已公開的舊版本在重新審核期間仍保留':'')+'</p><fieldset '+(locked?'disabled':'')+'>'+field('Title','手記標題',row.Title,'text','required maxlength="240"')+select('Language','文章語言',[['zh','繁體中文'],['en','English'],['ja','日本語']],row.Language)+field('RecordDate','旅行日期（選填）',row.RecordDate,'date')+'<p>相關名山（可複選，也可不選）</p><div class="reader-places">'+data.places.map(p=>'<label class="checkline"><input type="checkbox" name="places" value="'+esc(p.PlaceID)+'" '+(row.PlaceIDs.includes(p.PlaceID)?'checked':'')+'>'+esc(p.TitleZh)+'</label>').join('')+'</div><label class="field"><span>手記內容</span><textarea name="Body" maxlength="12000" rows="12">'+esc(row.Body)+'</textarea></label></fieldset><div class="toolbar">'+(locked?'等待管理者審核':'<button type="submit" value="draft" class="primary">儲存草稿</button><button type="submit" value="submit">送出投稿</button>')+'</div><div id="review-history"></div></form><section class="editor reader-form" id="reader-photos"></section>';
  const f=$('#reader-form');
  if(row.PostID)f.elements.Language.disabled=true;
  f.oninput=()=>dirty=true;
@@ -113,10 +113,47 @@ async function readerForm(row){
  const id=await rpc('P127SaveSubmission',{p_id:row.SubmissionID||null,p_revision:row.Revision||null,p_language:row.PostID?row.Language:values.get('Language'),p_title:values.get('Title'),p_body:body,p_places:values.getAll('places'),p_date:values.get('RecordDate')||null});
  row.SubmissionID=id;row.Revision=(row.Revision||0)+1;row.State='draft';dirty=false;
  if(submit)await rpc('P127SubmitSubmission',{p_id:id,p_revision:row.Revision});
- if(location.hash==='#my-journal'){await readerDesk();toast(submit?'已送出投稿':'草稿已儲存')}
+ if(location.hash==='#my-journal'){await readerDesk();if(!submit){const item=$('[data-submission]').find(b=>b.dataset.submission===id);item?.click()}toast(submit?'已送出投稿':'草稿已儲存，可加入照片')}
  }catch(err){deskError(err)}finally{readerBusy=false;buttons.forEach(b=>b.disabled=false)}
  };
- if(row.SubmissionID){try{const history=await rpc('P127MyReviewHistory',{p_id:row.SubmissionID});if(!f.isConnected)return;f.querySelector('#review-history').innerHTML=history.length?'<h3>審核紀錄</h3>'+history.map(x=>'<p>'+esc(submissionStates[x.Decision]||x.Decision)+' · '+esc(x.Note||'')+'</p>').join(''):''}catch(e){console.warn('review history unavailable',e)}}
+ await readerPhotoPanel(row);if(row.SubmissionID){try{const history=await rpc('P127MyReviewHistory',{p_id:row.SubmissionID});if(!f.isConnected)return;f.querySelector('#review-history').innerHTML=history.length?'<h3>審核紀錄</h3>'+history.map(x=>'<p>'+esc(submissionStates[x.Decision]||x.Decision)+' · '+esc(x.Note||'')+'</p>').join(''):''}catch(e){console.warn('review history unavailable',e)}}
+}
+async function readerPhotoPanel(row){
+ const host=$('#reader-photos');if(!host)return;
+ if(!row.SubmissionID){host.innerHTML='<h3>旅途照片</h3><p>先儲存草稿，即可加入照片。</p>';return}
+ try{
+ const photos=await rpc('P127ReaderPhotos',{p_id:row.SubmissionID});if(!host.isConnected)return;
+ const editable=['draft','returned'].includes(row.State);
+ host.innerHTML='<h3>旅途照片（'+photos.length+' / 8）</h3><p class="muted">照片隨審核公開。請勿上傳未獲同意的人像或私人資訊。</p><div class="reader-photo-grid">'+photos.map((p,i)=>'<div class="reader-photo" data-photo="'+esc(p.PhotoID)+'">'+(p.Uploaded?'<img alt="'+esc(p.Caption||'旅途照片')+'">':'<p>上傳未完成</p>')+'<label>圖說<input maxlength="500" value="'+esc(p.Caption)+'" '+(editable?'':'disabled')+'></label>'+(editable?'<div class="toolbar"><button data-photo-action="caption">儲存圖說</button><button data-photo-action="up" '+(i===0?'disabled':'')+'>↑</button><button data-photo-action="remove">移除</button></div>':'')+'</div>').join('')+'</div>'+(editable&&photos.length<8?'<label class="field"><span>加入照片（可多選）</span><input id="reader-photo-file" type="file" multiple accept="image/jpeg,image/png,image/webp"></label>':'');
+ for(const p of photos){if(!p.Uploaded)continue;const img=host.querySelector('[data-photo="'+p.PhotoID+'"] img');client.storage.from('p127-media').createSignedUrl(p.Path,300).then(({data,error})=>{if(!error&&img?.isConnected)img.src=data.signedUrl})}
+ const input=host.querySelector('#reader-photo-file');
+ if(input)input.onchange=async()=>{
+ if(readerBusy)return;if(dirty){toast('請先儲存文字修改');input.value='';return}
+ const files=[...input.files].slice(0,8-photos.length);readerBusy=true;input.disabled=true;
+ try{for(const original of files){
+ if(!['image/jpeg','image/png','image/webp'].includes(original.type)||original.size>15*1024*1024)throw Error('照片須為 JPG、PNG、WebP，且不超過 15 MB');
+ const file=await resizeReaderPhoto(original);
+ const reg=await rpc('P127RegisterReaderPhoto',{p_id:row.SubmissionID,p_revision:row.Revision,p_mime:file.type});row.Revision=reg.Revision;
+ const {error}=await client.storage.from('p127-media').upload(reg.Path,file,{upsert:false,contentType:file.type});if(error)throw error;
+ }toast('照片已加入草稿')}catch(e){fail(e)}finally{readerBusy=false;if(host.isConnected)await readerPhotoPanel(row)}
+ };
+ host.querySelectorAll('[data-photo-action]').forEach(b=>b.onclick=async()=>{
+ if(readerBusy||dirty){toast('請先儲存文字修改');return}
+ const el=b.closest('[data-photo]'),idx=photos.findIndex(p=>p.PhotoID===el.dataset.photo),p=photos[idx],a=b.dataset.photoAction;
+ if(a==='up'&&idx===0)return;
+ if(a==='remove'&&!confirm('移除此草稿照片？已公開版本不會立即變更。'))return;
+ readerBusy=true;
+ try{row.Revision=await rpc('P127EditReaderPhoto',{p_id:row.SubmissionID,p_revision:row.Revision,p_photo:p.PhotoID,p_caption:el.querySelector('input').value,p_order:a==='up'?photos[idx-1].SortOrder-1:p.SortOrder,p_remove:a==='remove'});toast('照片設定已儲存')}catch(e){fail(e)}finally{readerBusy=false;if(host.isConnected)await readerPhotoPanel(row)}
+ });
+ }catch(e){if(host.isConnected)host.textContent='照片功能暫時無法使用：'+e.message}
+}
+async function resizeReaderPhoto(file){
+ const image=await createImageBitmap(file);
+ try{
+ const ratio=Math.min(1,1600/Math.max(image.width,image.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*ratio));canvas.height=Math.max(1,Math.round(image.height*ratio));
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('照片轉換失敗');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.84));if(!blob)throw Error('照片轉換失敗');return blob;
+ }finally{image.close()}
 }
 async function moderationDesk(){
  if(!client)return;
@@ -128,12 +165,18 @@ async function moderationDesk(){
  const rows=await rpc('P127ReviewQueue');
  if(location.hash!=='#review')return;
  $('#main').innerHTML='<section class="page-head"><h1>投稿審核</h1><p>共 '+rows.length+' 篇待審手記</p><a href="#admin">返回策編室</a></section><div class="moderation-list">'+rows.map(x=>'<article class="editor review-entry" data-review="'+esc(x.SubmissionID)+'"><h2>'+esc(x.Title)+'</h2><p class="muted">'+esc(x.Language)+' · '+esc(x.RecordDate||'')+' · '+esc(x.PlaceIDs.map(id=>data.places.find(p=>p.PlaceID===id)?.TitleZh||'').filter(Boolean).join('、'))+'</p><p class="review-body">'+esc(x.Body)+'</p><label class="field"><span>審核意見（退回時必填）</span><textarea maxlength="2000"></textarea></label><div class="toolbar"><button data-decision="approved" class="primary">通過並公開</button><button data-decision="returned">退回修改</button></div></article>').join('')+'</div>';
+ for(const row of rows){
+ const el=$('[data-review="'+row.SubmissionID+'"]');if(!el)continue;
+ const panel=document.createElement('div');panel.className='reader-photo-grid';el.querySelector('.review-body').after(panel);
+ try{const photos=await rpc('P127ReaderPhotos',{p_id:row.SubmissionID});for(const p of photos){const fig=document.createElement('figure'),cap=document.createElement('figcaption');cap.textContent=p.Caption||'旅途照片';fig.appendChild(cap);panel.appendChild(fig);if(!p.Uploaded){cap.textContent+='（上傳未完成）';el.dataset.photoError='1';continue}const {data,error}=await client.storage.from('p127-media').createSignedUrl(p.Path,300);if(error){cap.textContent+='（無法讀取）';el.dataset.photoError='1';continue}const img=document.createElement('img');img.src=data.signedUrl;img.alt=p.Caption||'旅途照片';img.onerror=()=>{el.dataset.photoError='1';el.querySelector('[data-decision="approved"]').disabled=true};fig.prepend(img)}}catch(e){panel.textContent='無法讀取待審照片';el.dataset.photoError='1';}
+ if(el.dataset.photoError)el.querySelector('[data-decision="approved"]').disabled=true;
+ }
  $('[data-decision]').forEach(b=>b.onclick=async()=>{
  const el=b.closest('[data-review]'),row=rows.find(x=>x.SubmissionID===el.dataset.review),decision=b.dataset.decision,note=el.querySelector('textarea').value;
- if(decision==='returned'&&!note.trim()){toast('請填寫退回原因');return}
+ if(decision==='approved'&&el.dataset.photoError){toast('請先確認所有照片可讀取');return}if(decision==='returned'&&!note.trim()){toast('請填寫退回原因');return}
  if(readerBusy||!confirm(decision==='approved'?'確認公開此版本？':'確認退回修改？'))return;
  readerBusy=true;$('[data-decision]').forEach(x=>x.disabled=true);
- try{await rpc('P127ReviewSubmission',{p_id:row.SubmissionID,p_revision:row.Revision,p_decision:decision,p_note:note});await refresh();if(location.hash==='#review')await moderationDesk();toast('審核已完成')}catch(e){fail(e)}finally{readerBusy=false;$('[data-decision]').forEach(x=>x.disabled=false)}
+ try{await rpc('P127ReviewSubmission',{p_id:row.SubmissionID,p_revision:row.Revision,p_decision:decision,p_note:note});await refresh();if(location.hash==='#review')await moderationDesk();toast('審核已完成')}catch(e){fail(e)}finally{readerBusy=false;$('[data-decision]').forEach(x=>x.disabled=x.dataset.decision==='approved'&&!!x.closest('[data-review]').dataset.photoError)}
  });
  }catch(e){if(location.hash==='#review')$('#main').innerHTML='<section class="error-panel"><h2>無法讀取審核資料</h2><p>'+esc(e.message)+'</p><a href="#admin">返回策編室</a></section>'}
 }

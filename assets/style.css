@@ -102,3 +102,31 @@
 .home-about-body blockquote{border-left:2px solid #9b7944;padding:.4rem 1.1rem;margin:1.8rem 0}
 .home-about-body .bi-en,.home-about-body .bi-ja{font-size:inherit;color:inherit;line-height:inherit}
 .home-article-link{display:inline-block;margin-top:.6rem;font-size:.85rem}
+
+/* V0.5 RC3: editorial preface, transparent route diagram, adaptive image flow. */
+.home-hero{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(1.5rem,4vw,4rem);padding:clamp(2.5rem,5vw,5rem) 0}
+.home-hero::before{inset:0;background-size:cover}
+.home-hero .route-figure{background:transparent;border:0;box-shadow:none;padding:0;min-width:0}
+.home-hero .route-figure svg{display:block;max-width:100%}
+.home-hero h1{max-width:none;word-break:normal}
+.home-about{width:100%;max-width:none;margin:clamp(2rem,5vw,4rem) auto;padding:0}
+.home-about-article{display:flow-root;padding-bottom:clamp(1.5rem,4vw,3rem);margin-bottom:clamp(1.5rem,4vw,3rem)}
+.home-about-body{display:flow-root;font-size:1.06rem;line-height:1.95}
+.home-about-body .about-photo{width:fit-content;max-width:100%;margin:1rem auto 1.5rem}
+.home-about-body .about-photo img{display:block;width:auto;max-width:100%;height:auto;max-height:560px;object-fit:contain}
+.home-about-body .about-photo figcaption{font-size:.82rem;color:var(--muted);margin-top:.5rem;overflow-wrap:anywhere}
+.home-about-body .about-photo figcaption:empty{display:none}
+.home-about-body .about-photo-wrap{float:right;clear:right;max-width:43%;margin:.25rem 0 1.25rem clamp(1.25rem,3vw,2.5rem)}
+.home-about-body .about-photo-wrap img{max-height:460px}
+.home-about-body .about-photo-standalone,.home-about-body h2{clear:both}
+.home-about-body blockquote{overflow:hidden}
+.home-about-body ul{display:flow-root;padding-inline-start:1.5em}
+.home-article-link{clear:both}
+@media(max-width:760px){
+ .home-hero{grid-template-columns:1fr;gap:1.5rem}
+ .home-hero .route-figure{max-width:420px;width:100%;margin:0 auto}
+ .home-hero h1{font-size:clamp(2rem,7vw,3rem)}
+ .home-about-body .about-photo-wrap{float:none;clear:none;max-width:100%;margin:1.2rem auto}
+ .home-about-body .about-photo img{max-height:none}
+ .home-about-body{font-size:1.02rem;line-height:1.9}
+}

@@ -123,12 +123,12 @@ REVOKE ALL ON FUNCTION public."P127ReviewQueue"() FROM PUBLIC,anon,authenticated
 GRANT EXECUTE ON FUNCTION public."P127ReviewQueue"() TO authenticated;
 REVOKE ALL ON FUNCTION public."P127ReviewSubmission"(uuid,integer,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public."P127ReviewSubmission"(uuid,integer,text,text) TO authenticated;
-CREATE FUNCTION public."P127MyReviewHistory"(p_id uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $
+CREATE FUNCTION public."P127MyReviewHistory"(p_id uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 BEGIN
  IF auth.uid() IS NULL OR coalesce(auth.jwt()->>'is_anonymous','false')='true' THEN RAISE EXCEPTION 'P127: sign-in required'; END IF;
  IF NOT EXISTS(SELECT 1 FROM p127_data."TblP127Submission" s WHERE s."SubmissionID"=p_id AND s."OwnerID"=auth.uid()) THEN RAISE EXCEPTION 'P127: unavailable'; END IF;
  RETURN coalesce((SELECT jsonb_agg(jsonb_build_object('Revision',r."Revision",'Decision',r."Decision",'Note',r."Note",'CreatedAt',r."CreatedAt") ORDER BY r."CreatedAt",r."ReviewID") FROM p127_data."TblP127Review" r WHERE r."SubmissionID"=p_id),'[]'::jsonb);
-END $;
+END $$;
 REVOKE ALL ON FUNCTION public."P127MyReviewHistory"(uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public."P127MyReviewHistory"(uuid) TO authenticated;
 COMMIT;

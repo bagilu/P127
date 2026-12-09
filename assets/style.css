@@ -88,3 +88,17 @@
 
 /* V0.5 single-language public reading */
 #language-select{width:auto;max-width:10rem;font-size:.85rem}.header-actions{gap:.5rem}.article .body>[lang]{margin-bottom:1.4rem}.article .body .bi-en,.article .body .bi-ja{color:var(--ink);font-size:inherit;line-height:inherit}.article .body h2.bi-en,.article .body h2.bi-ja{font-size:1.8rem}.article .body blockquote.bi-en,.article .body blockquote.bi-ja{font-size:1.45rem}.article .body img{max-width:100%}
+
+/* V0.5 RC2 — Home and About share a single reading page. */
+.home-about{width:min(100%,760px);margin:clamp(2rem,5vw,4rem) auto;padding:0 clamp(.5rem,2vw,1.5rem)}
+.home-about-article{padding:0 0 2rem;margin:0 0 2rem;border-bottom:1px solid var(--line)}
+.home-about-article:last-child{margin-bottom:0}
+.home-about-article h2{margin:0 0 1.5rem;line-height:1.5}
+.home-about-body{font-size:1.06rem;line-height:1.95;overflow-wrap:anywhere}
+.home-about-body p{white-space:pre-wrap;margin:0 0 1.15em}
+.home-about-body h2{margin:1.8em 0 .65em;font-size:1.35rem}
+.home-about-body figure{margin:1.8rem 0}
+.home-about-body img{max-width:100%;height:auto}
+.home-about-body blockquote{border-left:2px solid #9b7944;padding:.4rem 1.1rem;margin:1.8rem 0}
+.home-about-body .bi-en,.home-about-body .bi-ja{font-size:inherit;color:inherit;line-height:inherit}
+.home-article-link{display:inline-block;margin-top:.6rem;font-size:.85rem}

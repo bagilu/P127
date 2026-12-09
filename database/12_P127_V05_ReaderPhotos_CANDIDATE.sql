@@ -71,7 +71,7 @@ BEGIN
  WHERE "SubmissionID"=p_id AND "OwnerID"=auth.uid() AND "Revision"=p_revision AND "State" IN ('draft','returned') AND length(btrim("Body"))>0;
  IF NOT FOUND THEN RAISE EXCEPTION 'P127: unavailable or stale revision'; END IF;
  IF EXISTS(SELECT 1 FROM p127_data."TblP127SubmissionPhoto" ph WHERE ph."SubmissionID"=p_id AND ph."Active" AND NOT EXISTS(SELECT 1 FROM storage.objects o WHERE o.bucket_id='p127-media' AND o.name=ph."Path")) THEN RAISE EXCEPTION 'P127: photo upload incomplete'; END IF;
-END $;
+END $$;
 CREATE OR REPLACE FUNCTION public."P127ReviewSubmission"(p_id uuid,p_revision integer,p_decision text,p_note text DEFAULT '') RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE s p127_data."TblP127Submission"%ROWTYPE; pid uuid;
 BEGIN
